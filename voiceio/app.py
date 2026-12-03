@@ -1406,7 +1406,7 @@ class VoiceIO:
         except KeyboardInterrupt:
             pass
         finally:
-            from voiceio import feedback
+            from voiceio import audio_devices, feedback
             # From here a daemon that starts waits for this one to exit.
             self._publishes_state = False
             _write_state_file(config.STATE_STOPPING)
@@ -1438,6 +1438,10 @@ class VoiceIO:
                 ("IBus", self._ibus.shutdown),
                 ("pid file", release_pid_file),
             ], _SHUTDOWN_TIMEOUT_SECS)
+            if audio_devices.stuck():
+                # sounddevice's atexit Pa_Terminate would wait on the stuck stream.
+                log.info("voiceio stopped (an abandoned audio stream stop is still stuck)")
+                os._exit(0)
         log.info("voiceio stopped")
 
     def _lock_pid_file(self) -> bool:
